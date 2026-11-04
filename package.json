@@ -1,0 +1,76 @@
+{
+  "name": "edgars-better-youtube",
+  "productName": "EdgarsBetterYoutube",
+  "version": "1.5.0",
+  "description": "YouTube-Browser mit automatischem Video-Download pro Tab (Electron + yt-dlp)",
+  "main": "main.js",
+  "author": "edgarTV11",
+  "scripts": {
+    "start": "electron .",
+    "fetch": "powershell -ExecutionPolicy Bypass -File fetch-binaries.ps1",
+    "dist": "electron-builder --win nsis",
+    "release": "electron-builder --win nsis --publish always"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.edgar.betteryoutube",
+    "productName": "EdgarsBetterYoutube",
+    "directories": {
+      "output": "dist"
+    },
+    "compression": "maximum",
+    "electronLanguages": [
+      "de",
+      "en-US"
+    ],
+    "files": [
+      "main.js",
+      "preload.js",
+      "player-preload.js",
+      "web-preload.js",
+      "ui/**/*",
+      "player/**/*",
+      "sites-default/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "bin",
+        "to": "bin"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": false,
+      "include": "build/installer.nsh",
+      "shortcutName": "EdgarsBetterYoutube",
+      "artifactName": "EdgarsBetterYoutube-Setup-${version}.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "edgarTV11",
+        "repo": "EdgarsBetterYoutube",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "license": "MIT"
+}

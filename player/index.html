@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<style>
+  :root{--bg:#0f0f0f;--fg:#f1f1f1;--mut:#aaa;--card:#272727}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px "Segoe UI",Roboto,Arial,sans-serif}
+  body{overflow-y:auto}
+  body.info-off{overflow:hidden}
+  #page{display:flex;gap:24px;padding:16px 24px;align-items:flex-start}
+  body.info-off #page{display:block;padding:0}
+  #main{flex:1;min-width:0}
+  #side{width:400px;flex:none}
+  body.info-off #side, body.info-off #below{display:none}
+  @media (max-width:1000px){#page{flex-direction:column}#side{width:100%}}
+
+  #stage{position:relative;width:100%;aspect-ratio:16/9;max-height:calc(100vh - 32px);background:#000;border-radius:12px;overflow:hidden;user-select:none}
+  body.info-off #stage{border-radius:0;aspect-ratio:auto;height:100vh;max-height:none}
+  #stage:fullscreen{border-radius:0;width:100vw;height:100vh;max-height:none;aspect-ratio:auto}
+  #stage.ready:not(.show){cursor:none}
+  #v{display:none;width:100%;height:100%;background:#000;object-fit:contain}
+
+  #wait{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:10px 18px;border-radius:20px;background:rgba(0,0,0,.75);color:#fff;pointer-events:none;z-index:2}
+  #retry{display:none;border:0;border-radius:18px;background:#2563eb;color:#fff;padding:8px 20px;font-size:14px;cursor:pointer}
+  #box{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+  #track{width:360px;max-width:80%;height:8px;background:#333;border-radius:4px;overflow:hidden}
+  #fill{height:100%;width:0;background:#ff3b3b;transition:width .3s}
+
+  #top{position:absolute;left:0;right:0;top:0;padding:16px 20px 44px;background:linear-gradient(rgba(0,0,0,.75),transparent);font-size:18px;font-weight:600;text-shadow:0 1px 3px #000;opacity:0;transition:opacity .25s;pointer-events:none;display:none}
+  #ctrl{position:absolute;left:0;right:0;bottom:0;padding:34px 12px 8px;background:linear-gradient(transparent,rgba(0,0,0,.85));opacity:0;transition:opacity .25s;display:none}
+  #stage.ready #top, #stage.ready #ctrl{display:block}
+  #stage.show #top, #stage.show #ctrl{opacity:1}
+  #bigplay{display:none;position:absolute;left:50%;top:50%;width:78px;height:78px;margin:-39px 0 0 -39px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:34px;align-items:center;justify-content:center;pointer-events:none;padding-left:6px}
+  #stage.ready.paused #bigplay{display:flex}
+
+  #seek{position:relative;height:18px;cursor:pointer;display:flex;align-items:center}
+  #seek .bar{position:relative;width:100%;height:4px;background:rgba(255,255,255,.3);border-radius:2px;transition:height .1s}
+  #seek:hover .bar{height:6px}
+  #buf,#played{position:absolute;left:0;top:0;bottom:0;border-radius:2px;width:0}
+  #buf{background:rgba(255,255,255,.4)}
+  #played{background:#f03}
+  #knob{position:absolute;top:50%;left:0;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#f03;transform:scale(0);transition:transform .1s}
+  #seek:hover #knob{transform:scale(1)}
+  #row{display:flex;align-items:center;gap:6px}
+  .cb{background:none;border:0;color:#fff;font:20px "Segoe UI Symbol","Segoe UI",sans-serif;min-width:38px;height:38px;border-radius:19px;cursor:pointer;padding:0 8px}
+  .cb:hover{background:rgba(255,255,255,.18)}
+  #speed{font-size:14px;font-weight:600}
+  #vol{width:80px;accent-color:#fff}
+  #time{font-size:13px;margin-left:6px;white-space:nowrap}
+
+  #below h1{font-size:20px;margin:14px 0 6px;line-height:1.3}
+  #sub{color:var(--mut);margin-bottom:12px}
+  #desc{background:var(--card);border-radius:12px;padding:12px;white-space:pre-wrap;word-break:break-word;max-height:120px;overflow:hidden;cursor:pointer}
+  #desc.open{max-height:none}
+  #cm h2{font-size:18px;margin:24px 0 14px}
+  .c{display:flex;gap:12px;margin-bottom:18px}
+  .c .av{width:40px;height:40px;border-radius:50%;flex:none;background:#555;display:flex;align-items:center;justify-content:center;font-weight:600;overflow:hidden}
+  .c .av img{width:100%;height:100%;object-fit:cover}
+  .c .a{font-weight:600;font-size:13px}
+  .c .a small{color:var(--mut);font-weight:400;margin-left:6px}
+  .c .a .up{background:#3a3a3a;border-radius:10px;padding:1px 8px;margin-left:6px}
+  .c .t{white-space:pre-wrap;word-break:break-word;margin:3px 0}
+  .c .l,.pin{color:var(--mut);font-size:12px}
+  .rec{display:flex;gap:10px;margin-bottom:12px;cursor:pointer}
+  .rec img{width:168px;height:94px;object-fit:cover;border-radius:8px;flex:none;background:#222}
+  .rec .rt{font-weight:600;font-size:14px;max-height:2.8em;overflow:hidden}
+  .rec .rm{color:var(--mut);font-size:12px;margin-top:4px}
+  .rec:hover .rt{text-decoration:underline}
+  .empty{color:var(--mut);padding:6px 0}
+</style></head>
+<body>
+<div id="page">
+  <div id="main">
+    <div id="stage">
+      <video id="v" preload="auto"></video>
+      <div id="box"><div id="msg">Starte ...</div><div id="track"><div id="fill"></div></div><button id="retry">Erneut versuchen</button></div>
+      <div id="wait">Nächster Abschnitt wird noch geladen ...</div>
+      <div id="top"><span id="vtitle"></span></div>
+      <div id="bigplay">&#9654;</div>
+      <div id="ctrl">
+        <div id="seek"><div class="bar"><div id="buf"></div><div id="played"></div><div id="knob"></div></div></div>
+        <div id="row">
+          <button class="cb" id="pp" title="Wiedergabe / Pause (k)">&#9654;</button>
+          <button class="cb" id="mute" title="Stumm (m)">&#128266;</button>
+          <input type="range" id="vol" min="0" max="1" step="0.01">
+          <span id="time">0:00 / 0:00</span>
+          <span style="flex:1"></span>
+          <button class="cb" id="speed" title="Geschwindigkeit">1x</button>
+          <button class="cb" id="ibtn" title="Info-Bereich ein/aus (i)">&#9432;</button>
+          <button class="cb" id="fs" title="Vollbild (f)">&#9974;</button>
+        </div>
+      </div>
+    </div>
+    <div id="below">
+      <h1 id="t2"></h1>
+      <div id="sub"></div>
+      <div id="desc" title="Klicken zum Auf-/Zuklappen"></div>
+      <div id="cm"></div>
+    </div>
+  </div>
+  <aside id="side"></aside>
+</div>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const v = $('v'), stage = $('stage'), box = $('box'), msg = $('msg'), fill = $('fill');
+
+  // ---------- Lautstaerke merken ----------
+  try {
+    const vol = localStorage.getItem('vol');
+    if (vol !== null) v.volume = Math.min(1, Math.max(0, parseFloat(vol)));
+    v.muted = localStorage.getItem('muted') === '1';
+  } catch (e) {}
+  function syncVol() {
+    $('vol').value = v.muted ? 0 : v.volume;
+    $('mute').textContent = v.muted || v.volume === 0 ? '\uD83D\uDD07' : '\uD83D\uDD0A';
+  }
+  v.addEventListener('volumechange', () => {
+    syncVol();
+    try { localStorage.setItem('vol', String(v.volume)); localStorage.setItem('muted', v.muted ? '1' : '0'); } catch (e) {}
+  });
+  syncVol();
+
+  // ---------- Steuerung ----------
+  const fmt = (s) => {
+    if (!isFinite(s)) return '0:00';
+    s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+    return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0');
+  };
+  let hideT;
+  function showUi() {
+    stage.classList.add('show');
+    clearTimeout(hideT);
+    hideT = setTimeout(() => { if (!v.paused) stage.classList.remove('show'); }, 2500);
+  }
+  stage.addEventListener('mousemove', showUi);
+  stage.addEventListener('mouseleave', () => { if (!v.paused) stage.classList.remove('show'); });
+  v.addEventListener('play', () => { stage.classList.remove('paused'); $('pp').innerHTML = '&#9208;'; showUi(); });
+  v.addEventListener('pause', () => { stage.classList.add('paused'); stage.classList.add('show'); $('pp').innerHTML = '&#9654;'; });
+
+  const toggle = () => { if (v.paused) v.play().catch(() => {}); else v.pause(); };
+  const fsToggle = () => { if (document.fullscreenElement) document.exitFullscreen(); else stage.requestFullscreen().catch(() => {}); };
+  v.addEventListener('click', toggle);
+  v.addEventListener('dblclick', fsToggle);
+  $('pp').onclick = toggle;
+  $('fs').onclick = fsToggle;
+  $('mute').onclick = () => { v.muted = !v.muted; };
+  $('vol').addEventListener('input', (e) => { v.volume = parseFloat(e.target.value); v.muted = v.volume === 0; });
+  const rates = [1, 1.25, 1.5, 2, 0.75];
+  $('speed').onclick = () => { const i = rates.indexOf(v.playbackRate); v.playbackRate = rates[(i + 1) % rates.length]; $('speed').textContent = v.playbackRate + 'x'; };
+
+  // ----- Wiedergabe in Abschnitten (QuickWatch): mehrere Dateien laufen wie ein durchgehendes Video -----
+  let segs = null, segIdx = 0, segTotal = 0, segPartial = false, waitingNext = false;
+  const gcur = () => (segs ? segs[segIdx].start + v.currentTime : v.currentTime);
+  const gdur = () => (segs ? segTotal : v.duration || 0);
+  const gready = () => (segs ? segs[segs.length - 1].end : v.duration || 0); // soweit ist schon heruntergeladen
+  function goSeg(i, t, play) {
+    segIdx = i; waitingNext = false; $('wait').style.display = 'none';
+    v.dataset.src = segs[i].url; v.src = segs[i].url;
+    v.onloadedmetadata = () => { v.onloadedmetadata = null; if (t) v.currentTime = t; if (play) v.play().catch(() => {}); };
+  }
+  function gseek(t) { // springen: nur innerhalb des schon heruntergeladenen Teils
+    t = Math.max(0, t);
+    if (!segs) { v.currentTime = t; return; }
+    t = Math.min(t, Math.max(0, gready() - 0.5));
+    let i = segs.findIndex((x) => t >= x.start && t < x.end);
+    if (i < 0) i = segs.length - 1;
+    if (i === segIdx) v.currentTime = t - segs[i].start; else goSeg(i, t - segs[i].start, !v.paused);
+  }
+  function setSegments(list, total, partial) {
+    const first = !segs;
+    segs = list; segTotal = total || list[list.length - 1].end; segPartial = partial;
+    if (first) { goSeg(0, 0, false); v.style.display = 'block'; v.pause(); stage.classList.add('ready', 'paused', 'show'); } // startet erst nach Klick auf Start
+    else if (waitingNext && segs[segIdx + 1]) goSeg(segIdx + 1, 0, true); // der gewartete Abschnitt ist da: weiter
+    upd();
+  }
+  v.addEventListener('ended', () => {
+    if (!segs) return;
+    if (segs[segIdx + 1]) goSeg(segIdx + 1, 0, true);
+    else if (segPartial) { waitingNext = true; $('wait').style.display = 'block'; }
+  });
+  function upd() {
+    const d = gdur(), p = d ? (gcur() / d) * 100 : 0;
+    $('played').style.width = p + '%'; $('knob').style.left = p + '%';
+    $('time').textContent = fmt(gcur()) + ' / ' + fmt(d);
+    if (segs && d) $('buf').style.width = Math.min(100, (gready() / d) * 100) + '%';
+  }
+  v.addEventListener('timeupdate', upd);
+  v.addEventListener('durationchange', upd);
+  v.addEventListener('progress', () => {
+    if (segs) return;
+    try { const b = v.buffered; if (b.length && v.duration) $('buf').style.width = (b.end(b.length - 1) / v.duration) * 100 + '%'; } catch (e) {}
+  });
+
+  let dragging = false;
+  const seekTo = (e) => {
+    const r = $('seek').getBoundingClientRect();
+    const p = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+    if (gdur()) gseek(p * gdur());
+  };
+  $('seek').addEventListener('pointerdown', (e) => { dragging = true; $('seek').setPointerCapture(e.pointerId); seekTo(e); });
+  $('seek').addEventListener('pointermove', (e) => { if (dragging) seekTo(e); });
+  $('seek').addEventListener('pointerup', () => { dragging = false; });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.altKey || e.metaKey || !stage.classList.contains('ready')) return;
+    const k = e.key.toLowerCase();
+    if (k === ' ' || k === 'k') toggle();
+    else if (k === 'arrowleft') gseek(gcur() - 5);
+    else if (k === 'arrowright') gseek(gcur() + 5);
+    else if (k === 'j') gseek(gcur() - 10);
+    else if (k === 'l') gseek(gcur() + 10);
+    else if (k === 'arrowup') { v.muted = false; v.volume = Math.min(1, v.volume + 0.05); }
+    else if (k === 'arrowdown') v.volume = Math.max(0, v.volume - 0.05);
+    else if (k === 'm') v.muted = !v.muted;
+    else if (k === 'f') fsToggle();
+    else if (k === 'i') toggleInfo();
+    else return;
+    e.preventDefault(); showUi();
+  });
+
+  // ---------- Info-Bereich (optional) ----------
+  let showInfo = true;
+  try { showInfo = localStorage.getItem('showInfo') !== '0'; } catch (e) {}
+  function applyInfo() {
+    document.body.classList.toggle('info-off', !showInfo);
+    $('ibtn').style.opacity = showInfo ? 1 : 0.5;
+    player.wantInfo(showInfo);
+  }
+  function toggleInfo() {
+    showInfo = !showInfo;
+    try { localStorage.setItem('showInfo', showInfo ? '1' : '0'); } catch (e) {}
+    applyInfo();
+  }
+  $('ibtn').onclick = toggleInfo;
+  $('desc').onclick = () => $('desc').classList.toggle('open');
+  applyInfo();
+
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+  const num = (n) => new Intl.NumberFormat('de-DE', { notation: 'compact' }).format(n);
+  const date = (s) => /^\d{8}$/.test(s || '') ? new Date(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8)).toLocaleDateString('de-DE') : '';
+  let comKey = '', recKey = '';
+
+  function renderComments(m) {
+    const root = $('cm'); root.textContent = '';
+    root.append(el('h2', '', 'Top-Kommentare'));
+    if (!m.comments) { root.append(el('div', 'empty', m.commentsStatus === 'error' ? 'Kommentare konnten nicht geladen werden.' : 'Kommentare werden geladen ...')); return; }
+    if (!m.comments.length) { root.append(el('div', 'empty', 'Keine Kommentare vorhanden.')); return; }
+    for (const c of m.comments) {
+      const row = el('div', 'c'), av = el('div', 'av');
+      if (c.thumb) { const im = new Image(); im.src = c.thumb; im.loading = 'lazy'; im.onerror = () => { av.textContent = (c.author || '?').replace('@', '').charAt(0).toUpperCase(); im.remove(); }; av.append(im); }
+      else av.textContent = (c.author || '?').replace('@', '').charAt(0).toUpperCase();
+      const body = el('div');
+      if (c.pinned) body.append(el('div', 'pin', '\uD83D\uDCCC Angepinnt'));
+      const a = el('div', 'a', c.author || ''); if (c.uploader) a.append(el('span', 'up', 'Ersteller')); if (c.time) a.append(el('small', '', c.time));
+      body.append(a, el('div', 't', c.text || ''), el('div', 'l', c.likes ? '\uD83D\uDC4D ' + num(c.likes) : ''));
+      row.append(av, body); root.append(row);
+    }
+  }
+
+  function renderRecs(m) {
+    const root = $('side'); root.textContent = '';
+    if (!m.recs) { root.append(el('div', 'empty', m.recsStatus === 'error' ? 'Keine Empfehlungen verfuegbar.' : 'Empfehlungen werden geladen ...')); return; }
+    if (!m.recs.length) { root.append(el('div', 'empty', 'Keine Empfehlungen gefunden.')); return; }
+    for (const r of m.recs) {
+      const d = el('div', 'rec'), im = new Image();
+      im.src = 'https://i.ytimg.com/vi/' + r.id + '/mqdefault.jpg'; im.loading = 'lazy';
+      const t = el('div'); t.append(el('div', 'rt', r.title), el('div', 'rm', r.channel || ''), el('div', 'rm', r.meta || ''));
+      d.append(im, t);
+      d.onclick = () => player.open(r.id, false);                                   // Linksklick: Tab oeffnen
+      d.oncontextmenu = (e) => { e.preventDefault(); player.open(r.id, true); };    // Rechtsklick: im Hintergrund
+      d.onauxclick = (e) => { if (e.button === 1) { e.preventDefault(); player.open(r.id, true); } };
+      root.append(d);
+    }
+  }
+
+  player.onInfo((m) => {
+    $('vtitle').textContent = m.title || '';
+    $('t2').textContent = m.title || '';
+    const parts = [];
+    if (m.uploader) parts.push(m.uploader);
+    if (m.views != null) parts.push(num(m.views) + ' Aufrufe');
+    if (m.date) parts.push(date(m.date));
+    if (m.likes != null) parts.push(num(m.likes) + ' Likes');
+    $('sub').textContent = parts.join(' \u2022 ');
+    $('desc').textContent = m.description || (m.title ? 'Keine Beschreibung.' : '');
+    const ck = m.commentsStatus + ':' + (m.comments ? m.comments.length : -1);
+    if (ck !== comKey) { comKey = ck; renderComments(m); }
+    const rk = m.recsStatus + ':' + (m.recs ? m.recs.length : -1);
+    if (rk !== recKey) { recKey = rk; renderRecs(m); }
+  });
+  renderComments({ comments: null, commentsStatus: 'idle' });
+  renderRecs({ recs: null, recsStatus: 'idle' });
+
+  // Beim Wechsel zu einem anderen Tab oder einer anderen Seite pausiert die App das Video
+  player.onPause(() => v.pause());
+
+  // ---------- Download-Status ----------
+  player.onState((s) => {
+    if (s.status === 'ready') {
+      box.style.display = 'none';
+      if (s.segments && s.segments.length) setSegments(s.segments, s.total, !!s.partial);
+      else if (v.dataset.src !== s.file) {
+        segs = null;
+        v.dataset.src = s.file; v.src = s.file; v.style.display = 'block';
+        v.pause(); // startet erst nach Klick auf Start
+        stage.classList.add('ready', 'paused', 'show');
+      }
+      window.focus();
+    } else {
+      msg.textContent = s.text || '';
+      msg.style.color = s.status === 'error' ? '#ff6b6b' : '#eee';
+      fill.style.width = (s.percent || 0) + '%';
+      $('retry').style.display = s.status === 'error' ? 'block' : 'none';
+    }
+  });
+  $('retry').onclick = () => player.retry();
+</script>
+</body></html>

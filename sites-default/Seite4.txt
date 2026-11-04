@@ -1,0 +1,21 @@
+﻿# ============================================================
+#  So funktioniert diese Datei
+# ============================================================
+#  - Zeilen, die mit # beginnen, werden ignoriert (Kommentare).
+#  - Die ERSTE Zeile ohne # ist die HAUPTSEITE.
+#    Dort landest du, wenn du links in der Seitenleiste auf das Symbol klickst.
+#  - Alle weiteren Zeilen sind ERLAUBTE URL-TEILE, eine pro Zeile.
+#    Eine Adresse wird nur geoeffnet, wenn sie so einen Teil enthaelt.
+#    Alles andere (Weiterleitungen, Werbeseiten, neue Tabs) wird blockiert.
+#  - Geprueft wird nur Seitenname + Pfad, ohne https://, ohne www. und ohne ?Parameter.
+#    Beispiel: "youtube.com/watch" erlaubt https://www.youtube.com/watch?v=abc
+#  - Die Hauptseite selbst ist automatisch erlaubt.
+#  - Der Dateiname ist der Name der Seite. Neue Seite = neue .txt-Datei in diesem Ordner.
+#  - Aenderungen gelten sofort, die App muss nicht neu gestartet werden.
+#  - Wird etwas blockiert, siehst du oben kurz "Blockiert: ..." - diesen Teil kannst du hier eintragen.
+# ============================================================
+# FREIER PLATZ: Diese Seite erscheint erst in der Seitenleiste, wenn unten eine Hauptseite steht.
+# Beispiel (das # davor weglassen):
+# https://www.beispiel.de
+#
+# beispiel.de
