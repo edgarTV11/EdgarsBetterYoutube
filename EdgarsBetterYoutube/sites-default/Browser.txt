@@ -1,0 +1,20 @@
+﻿# ============================================================
+#  So funktioniert diese Datei
+# ============================================================
+#  - Zeilen, die mit # beginnen, werden ignoriert (Kommentare).
+#  - Die ERSTE Zeile ohne # ist die HAUPTSEITE.
+#    Dort landest du, wenn du links in der Seitenleiste auf das Symbol klickst.
+#  - Alle weiteren Zeilen sind ERLAUBTE URL-TEILE, eine pro Zeile.
+#    Eine Adresse wird nur geoeffnet, wenn sie so einen Teil enthaelt.
+#    Alles andere (Weiterleitungen, Werbeseiten, neue Tabs) wird blockiert.
+#  - Geprueft wird nur Seitenname + Pfad, ohne https://, ohne www. und ohne ?Parameter.
+#    Beispiel: "youtube.com/watch" erlaubt 
+#
+# DER FESTE BROWSER: ein normaler Browser fuer alle Webseiten, ohne Download-Funktion.
+# Die Hauptseite (erste Zeile) ist die Startseite fuer neue Tabs, Eingaben in der Adresszeile ohne Adresse werden mit Google gesucht.
+# Tipp: Fuer eine eigene Kategorie mit allen Webseiten schreibe einfach eine Zeile mit * in deren Textdatei.
+
+https://www.google.com
+
+# Das Sternchen erlaubt ALLE Webseiten:
+*
